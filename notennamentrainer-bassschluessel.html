@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notennamen-Trainer · Bassschlüssel</title>
+<style>
+  :root{
+    --ink:#1f2a44; --violet:#6b4ce6; --violet-soft:#efeafd;
+    --green:#14a06b; --green-soft:#e3f6ee; --amber:#e9973f; --amber-soft:#fdf0e1;
+    --coral:#e4572e; --coral-soft:#fceae3; --gold:#f4b740;
+    --paper:#fbfbff; --line:#d9d5f2; --muted:#6b7590;
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{
+    font-family:"SF Pro Rounded","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    background:radial-gradient(1200px 600px at 50% -10%, #f3f1fe 0%, #eceafb 55%, #e8ebf8 100%);
+    min-height:100dvh; padding:16px; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:560px;margin:0 auto}
+  .card{background:#fff;border-radius:22px;padding:22px;
+    box-shadow:0 10px 30px rgba(31,42,68,.10), 0 2px 0 rgba(31,42,68,.03);}
+  h1{font-size:1.45rem;margin:.1rem 0 .2rem;letter-spacing:-.01em}
+  h1 .note{color:var(--violet)}
+  .sub{color:var(--muted);margin:.2rem 0 1.1rem;font-size:1rem;line-height:1.45}
+  .lens{list-style:none;padding:0;margin:0 0 1.2rem;display:grid;gap:.55rem}
+  .lens li{display:flex;gap:.55rem;align-items:flex-start;color:#40496b;font-size:.98rem;line-height:1.4}
+  .lens b{color:var(--ink)}
+  .kbd{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f2f0fb;border:1px solid #e4e0f7;
+    border-radius:6px;padding:.02rem .3rem;font-size:.92em}
+  .pill{display:inline-block;background:var(--violet-soft);color:var(--violet);
+    font-weight:700;border-radius:999px;padding:.15rem .6rem;font-size:.85rem}
+  .lenrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem;margin-top:.4rem}
+  button{font-family:inherit}
+  .lenbtn{border:2px solid var(--line);background:#fff;border-radius:16px;
+    padding:.9rem .4rem;cursor:pointer;text-align:center;transition:transform .08s ease, border-color .12s;}
+  .lenbtn:hover{border-color:var(--violet)} .lenbtn:active{transform:scale(.97)}
+  .lenbtn .n{display:block;font-size:1.5rem;font-weight:800;color:var(--violet)}
+  .lenbtn .t{display:block;font-size:.8rem;color:var(--muted);margin-top:.15rem}
+  .start-cta{margin-top:1.1rem;width:100%;border:none;border-radius:16px;background:var(--violet);
+    color:#fff;font-weight:800;font-size:1.1rem;padding:1rem;cursor:pointer;
+    box-shadow:0 8px 18px rgba(107,76,230,.35);transition:transform .08s ease, filter .12s;}
+  .start-cta:hover{filter:brightness(1.05)} .start-cta:active{transform:translateY(1px)}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.7rem}
+  .counter{font-weight:800;font-size:1rem} .counter small{color:var(--muted);font-weight:600}
+  .timer{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700}
+  .end{background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:.85rem;padding:.2rem}
+  .bar{height:8px;background:#eceafb;border-radius:999px;overflow:hidden;margin-bottom:1rem}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),#9a83f3);border-radius:999px;transition:width .25s ease}
+
+  .stage{background:var(--paper);border:1px solid #ecebfb;border-radius:18px;padding:6px 8px;margin-bottom:.5rem}
+  .stage svg{display:block;width:100%;height:auto;max-height:300px}
+  .prompt{text-align:center;color:var(--muted);font-size:1rem;margin:.1rem 0 1rem}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+  .opt{border:2px solid var(--line);background:#fff;border-radius:16px;min-height:66px;
+    font-size:1.7rem;font-weight:800;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:transform .07s ease, border-color .12s, background .12s;position:relative;}
+  .opt .k{position:absolute;left:10px;top:8px;font-size:.7rem;color:var(--muted);font-weight:700}
+  .opt:hover:not(:disabled){border-color:var(--violet)} .opt:active:not(:disabled){transform:scale(.97)}
+  .opt:disabled{cursor:default}
+  .opt.correct{background:var(--green);border-color:var(--green);color:#fff;animation:pop .3s ease}
+  .opt.wrong{background:var(--coral-soft);border-color:var(--coral);color:var(--coral);animation:shake .32s ease}
+  @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+  .status{text-align:center;min-height:1.5rem;margin-top:.9rem;font-weight:800;font-size:1.05rem}
+  .status.ok{color:var(--green)} .status.no{color:var(--coral)}
+
+  /* Auswertung */
+  .rHead h2{margin:.1rem 0 .2rem;font-size:1.35rem}
+  .verdict-wrap{margin:.6rem 0 1rem;padding:1rem;border-radius:16px;background:var(--violet-soft)}
+  .verdict-head{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+  .verdict-head .lab{color:var(--muted);font-size:.95rem}
+  .verdict-head .big{font-size:1.6rem;font-weight:800;color:var(--violet)}
+  .meter{height:12px;border-radius:999px;background:#e4e0f7;overflow:hidden;margin:.7rem 0 .5rem}
+  .meter>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--coral),var(--amber),var(--green));}
+  .vmsg{font-size:1rem;line-height:1.45}
+  .sectitle{font-weight:800;margin:1.1rem 0 .5rem;font-size:1.02rem}
+  .subrow{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+  .subcard{border-radius:14px;padding:.8rem .9rem;border:1.5px solid transparent}
+  .subcard .l{font-size:.85rem;color:var(--muted)}
+  .subcard .v{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .subcard.g{background:var(--green-soft);border-color:#bfe8d5} .subcard.g .v{color:#0d7a52}
+  .subcard.a{background:var(--amber-soft);border-color:#f3d9b6} .subcard.a .v{color:#b56a1c}
+  .subcard.r{background:var(--coral-soft);border-color:#f4c3b2} .subcard.r .v{color:#c23c16}
+  .weak{background:#fff;border:1px solid #f0e6df;border-radius:14px;padding:.8rem .9rem;margin-top:.8rem;font-size:1rem;line-height:1.55}
+  .weak b{color:var(--coral)}
+  .rTop{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:1rem}
+  .stat{background:#f4f3fc;border-radius:14px;padding:.7rem .9rem}
+  .stat .v{font-size:1.25rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+  .stat .l{color:var(--muted);font-size:.82rem;margin-top:.1rem}
+  .again{margin-top:1rem;width:100%;border:none;border-radius:16px;background:var(--ink);color:#fff;
+    font-weight:800;font-size:1.05rem;padding:.95rem;cursor:pointer}
+  .again:active{transform:translateY(1px)}
+  .hidden{display:none}
+  @media (max-width:380px){ .opt{font-size:1.5rem;min-height:60px} }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- START -->
+  <section id="start" class="card">
+    <h1>Notennamen im <span class="note">Bassschlüssel</span> ♪</h1>
+    <p class="sub">Lies den Ton und wähle den richtigen Namen – mit Oktavlage und Versetzungszeichen.</p>
+    <ul class="lens">
+      <li>🎯 <span>Tonumfang <b>C bis e'</b> – von der großen bis zur eingestrichenen Oktave.</span></li>
+      <li>📍 <span><b><span class="kbd">c'</span></b> liegt auf der 1. Hilfslinie <b>über</b> dem System (das mittlere C).</span></li>
+      <li>♯♭ <span>Auch <b>mit Versetzungszeichen</b> – erkenne die richtige Schreibweise (z. B. <b>fis</b> / <b>ges</b>, <b>b</b> / <b>ais</b>).</span></li>
+      <li>✅ <span><b>Sofort</b>-Rückmeldung – bei Fehlern einfach nochmal probieren.</span></li>
+      <li>📊 <span>Am Ende: <b>wie viel du noch üben musst</b> – getrennt nach ohne/mit Vorzeichen.</span></li>
+    </ul>
+    <div class="pill">Wie lang?</div>
+    <div class="lenrow">
+      <button class="lenbtn" data-n="30"><span class="n">30</span><span class="t">kurz</span></button>
+      <button class="lenbtn" data-n="60"><span class="n">60</span><span class="t">mittel</span></button>
+      <button class="lenbtn" data-n="90"><span class="n">90</span><span class="t">lang</span></button>
+    </div>
+    <button id="startBtn" class="start-cta">Los geht’s – 60 Fragen</button>
+  </section>
+
+  <!-- TEST -->
+  <section id="test" class="card hidden">
+    <div class="topbar">
+      <div class="counter">Frage <span id="qNum">1</span> <small>von <span id="qTot">60</span></small></div>
+      <div class="timer" id="clock">0:00</div>
+      <button class="end" id="endBtn">beenden</button>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="stage" id="stage"></div>
+    <p class="prompt">Wie heißt dieser Ton?</p>
+    <div class="grid" id="opts"></div>
+    <div class="status" id="status">&nbsp;</div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="card hidden">
+    <div class="rHead"><h2>Wie viel musst du noch üben? 📊</h2></div>
+    <div class="verdict-wrap">
+      <div class="verdict-head"><span class="lab">Übebedarf:</span><span class="big" id="vWord">–</span></div>
+      <div class="meter"><i id="vMeter"></i></div>
+      <div class="vmsg" id="vMsg"></div>
+    </div>
+    <div class="sectitle">Wo stehst du? <span style="font-weight:600;color:var(--muted);font-size:.85rem">(beim 1. Versuch richtig)</span></div>
+    <div class="subrow" id="subScores"></div>
+    <div class="weak" id="weakBox"></div>
+    <div class="rTop">
+      <div class="stat"><div class="v" id="rTime">0:00</div><div class="l">benötigte Zeit</div></div>
+      <div class="stat"><div class="v" id="rClicks">0</div><div class="l">Klicks bis zur Lösung</div></div>
+    </div>
+    <button class="again" id="againBtn">Neuer Durchgang</button>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ----- Tonvorrat: C (große Okt.) bis e' (eingestrichen) ----- */
+  const L = ['C','D','E','F','G','A','H'];
+  const LOW = 14;   // C  = C2  (große Oktave, 2. Hilfslinie unter dem System)
+  const HIGH = 30;  // e' = E4  (eingestrichene Oktave, 2. Hilfslinie über dem System)
+
+  // Bassschlüssel-Geometrie: oberste Linie = A3 (=a, diat. 26)
+  const staffTop = 60, gap = 12, half = 6, topLine = 26, nx = 124;
+  const noteY = d => staffTop + (topLine - d)*half;
+
+  // Kanonischer Name (Große-Oktave-Schreibweise) + Vorzeichen
+  function canonAcc(li, acc){
+    const base = L[li];
+    if(!acc) return base;
+    if(acc==='sharp') return base + 'is';                 // Cis, Dis, Fis, Gis, Ais
+    const flat = {0:'Ces',1:'Des',2:'Es',3:'Fes',4:'Ges',5:'As',6:'B'};
+    return flat[li];                                       // Des, Es, Ges, As, B
+  }
+  // Oktavlage anwenden: große = groß, klein = klein, eingestrichen = klein + '
+  function withReg(canon, o){
+    if(o <= 2) return canon;                               // Große Oktave: C … H / Cis / Des / B
+    const lower = canon.charAt(0).toLowerCase() + canon.slice(1);
+    if(o === 3) return lower;                              // kleine Oktave: c … h
+    return lower + "'".repeat(o-3);                        // eingestrichen: c' … / cis' / des'
+  }
+  function nameOf(d, acc){
+    const li = ((d%7)+7)%7, o = Math.floor(d/7);
+    return withReg(canonAcc(li, acc), o);
+  }
+
+  // Enharmonische Paare (fünf schwarze Tasten)
+  const ACC = [
+    {acc:'sharp', li:0, eLi:1, eAcc:'flat'},  // Cis / Des
+    {acc:'sharp', li:1, eLi:2, eAcc:'flat'},  // Dis / Es
+    {acc:'sharp', li:3, eLi:4, eAcc:'flat'},  // Fis / Ges
+    {acc:'sharp', li:4, eLi:5, eAcc:'flat'},  // Gis / As
+    {acc:'sharp', li:5, eLi:6, eAcc:'flat'},  // Ais / B
+    {acc:'flat',  li:1, eLi:0, eAcc:'sharp'}, // Des / Cis
+    {acc:'flat',  li:2, eLi:1, eAcc:'sharp'}, // Es / Dis
+    {acc:'flat',  li:4, eLi:3, eAcc:'sharp'}, // Ges / Fis
+    {acc:'flat',  li:5, eLi:4, eAcc:'sharp'}, // As / Gis
+    {acc:'flat',  li:6, eLi:5, eAcc:'sharp'}  // B / Ais
+  ];
+
+  const randInt=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  const choice=a=>a[Math.floor(Math.random()*a.length)];
+  function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+  const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
+  const inReg=d=>{const o=Math.floor(d/7);return o>=2&&o<=4;};
+
+  function makeNatural(){
+    const d = randInt(LOW,HIGH);
+    const correct = nameOf(d,null);
+    const o = Math.floor(d/7);
+    const shift = (o>=4)? d-7 : (o<=2? d+7 : (Math.random()<0.5? d-7 : d+7)); // Oktavwechsel
+    const cand = [d+1, d-1, shift, d+2, d-2];
+    const opts = [correct];
+    for(const cd of cand){
+      if(!inReg(cd)) continue;
+      const nm = nameOf(cd,null);
+      if(!opts.includes(nm)) opts.push(nm);
+      if(opts.length>=4) break;
+    }
+    let k=3;
+    while(opts.length<4){ const cd=d+k; if(inReg(cd)){const nm=nameOf(cd,null); if(!opts.includes(nm)) opts.push(nm);} k++; if(k>12) break; }
+    return { d, acc:null, hasAcc:false, correct, options: shuffle(opts.slice(0,4)) };
+  }
+
+  function makeAccidental(){
+    const cfg = choice(ACC);
+    const ds = [];
+    for(let d=LOW; d<=HIGH; d++) if(((d%7)+7)%7===cfg.li) ds.push(d);
+    const d = choice(ds);
+    const o = Math.floor(d/7);
+    const correct = withReg(canonAcc(cfg.li, cfg.acc), o);
+    const enh     = withReg(canonAcc(cfg.eLi, cfg.eAcc), o);   // anderes Vorzeichen, gleiche Oktave
+    const nat     = withReg(canonAcc(cfg.li, null), o);         // Stammton (Vorzeichen vergessen)
+    let nb = inReg(d+1) ? nameOf(d+1,null) : nameOf(d-1,null);  // Nachbar-Stammton
+    let opts = uniq([correct, enh, nat, nb]);
+    let k=2;
+    while(opts.length<4){ const cd=d+(k%2? k : -k); if(inReg(cd)){const nm=nameOf(cd,null); opts=uniq([...opts, nm]);} k++; if(k>12) break; }
+    return { d, acc:cfg.acc, hasAcc:true, correct, options: shuffle(opts.slice(0,4)) };
+  }
+
+  function buildPool(n){
+    const q=[]; const nAcc=Math.floor(n/2), nNat=n-nAcc;
+    for(let i=0;i<nNat;i++) q.push(makeNatural());
+    for(let i=0;i<nAcc;i++) q.push(makeAccidental());
+    return shuffle(q);
+  }
+
+  /* ----- Notensatz (SVG) ----- */
+  const INK='var(--ink)';
+  function bassClef(){
+    return `<image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPMAAAE9CAYAAADeY1RPAAAGo0lEQVR42u3dUXLbOhBFQQOl/W958p9yymLFImcuuhfgWAAOB/TzS76+AACAX7YswS3KniDmrFDtIQ6CcO0tNvyUeO23mAkP2P7bTAE7C9hAATsX2DQROyPYKBE7KzZIxDgzNkbAzg42RMjOETZBxM4TkYtfw9fRb5lx/MJX+FqVs8UJC14Hrks5XyQtdlmLkWGL2iJ//ABPP2T+l0zGLXA5VKJm9sKKODNqQR+2qOXgCJr5CyrkM6IWdPhilkNiSnPdFrKHtYeOze62oSJ27TaZhezB7YEjZiELWtBiFrKgBZ2ysUIWyyl7fMu/NbaELGhBt1zjNWGhhCzo9P1+5NeQt5C9ZnngtP5+q2vMQrauyUHXk193D/mgQqYO//6qS8xCNp2Tg64Of84WMtY644ayrQ2u2xnfz278QU0K03nq+/Mjn38LGTIeKq7ZmM4hD5LdcKFNZSYE3e5hsk/4kHignmA7RJjOYrawpjONHmTb4cF0NpktqOmMd2aHBtO5a8ymMpjMuGqbzl1i9reHQIMH7Sv8vcmD4sx353V82UOmsn8h0hW2y95Wp8/5OvggmeKmc9Qg3s0C++7PuPOvZPFTecbe7nbThXgyLFFnvJbUaXvR8d9nLt8LHnL3TeY73mE9YODCw2OLxbUtWD0d2J1/zhaIoIPfm5PW5sevvx880FPDcO3m7qDf+rp+N9uUtk+/H966O2QxC5q+U/ryQ2E5wN4lDzgDa9Carbs+pJAFPfUcxO+Pa7YrN2JG0IgZPGgfjdnUsU6YzIIO4zfBxAyI2XTGnogZTGZMAsQM9IzZhDGd/+Yn2iYzeLiK2QECMYOYATEDYgbE3JYfgtkLMQNiBjEDYsZ7s70QMyBmEDMgZkDMwDMx+x/RwWTGQxExA2LGTUPMNs7Bx2QGxAzcHLOrIpjM3pdBzMBHYjZlwGR2xYZuMTugYDID3WI2na0RJjMgZlMZPhKzA2tdCJrMDi64ZpvK0C1mB9g6EDSZHWQIumafHLSHmf2Ke2deDgZkxHza4RYyRxzEsn7Ryt796nqt7h+ohCzmg/ev7vr+lo0XsZjbrs2l73GLQMi0fcjVla+1H4hhDY1YyDx1W6l3D6lrmkl82jV7DV2L1WkyT5l4JjHjHp5r0jdrCpvMTfe6Onz/r8aLXAIWsnXIPMwlXofYVP7353gdvAkQ9UDzlxNAyINEzBBCzBBwxRYzMQf5TdE/dxEzhDxUxQwmMyBm8L4sZnq9pyFmQMzAd68OYsb7sskMHhBiZio//DKZwQT99OcSM4Q8KMSMK3bIQ0TMmJwh01nMMCvoJWYIvwWImdT35RX2Z/74tcUM/YN+62uKGfoGfemfSRIzYvrc97Du/Az+Ynm8L/dZy5X4oRGzM32RazaIGVMZMYMrtpgBMZN9xV5iBsQMprKYccVGzICYSZzKrthiBjGDqSxmXLERM5jKYgYx44ptKosZEDOmsqksZhAzmMpixhUbMYOpLGZMZcSMqSxmTGXEDKaymDl4KgtZzCBmMJXFjCs2YgZTWczETWUhixnEjKlsKosZEDOmsqksZuIIWcyETGXEjKmMmE1lIYsZEDOmsqksZrwnI2ZTGTGDqSxmTGUhixkhI2YQM6ayqSxmELKYiZ/KQhYzIGZT2VQWM0IWsphByGImbiojZkxlxGwqCxkxC1nIYgYhi5moqYyYcb1GzAgZMZvKQhYzQhaymHG1RsymMohZyKaymEHIYiZwKgtZzAgZMSNkxGwqC1nMCFnIYkbIiBnvyIjZVBYyYhaykMWMkBEzQkbMCBkxm8pCFjNCRswIGTELWciIWchCFjPBhCxmAqaykMWMkBEzQkbMQhYyYhaykBGzkBEzQqYZB2FuyPYOk1nImMy4VmMyC1nIiFnIQkbMQsY7Mz1Ctj+YzELGZMa1GpNZyELGwRGyvcBkFjKIWciIWchCxjuziK07JrOQQcxCxjVbxNYZk1nIQkbMQgaHTcSYzEIWMmIWspBxzQ4JWcSI2TQG12whQ9BhFDEETGYhQ8DB9EMuGH5ATWMIuGYLGYYfVBFDwIH1bgzDD65pDAGH1zSG4YfYNIaAg2waw/ADbRrD8EMtYgg43K7UMPyQm8Yw/KCLGAIOvCs1DD/4pjEMP/wihoAIXKlheMwihuExu1LD8JhFDMNjFjEMj1nEMDxmEUNAzH5CDQExl4hhfswlYpjp5ToNYhYxHBaziGF4zCKG4TGLGAbHLGB42P/+d2YRQ+OY3wlaxDAk5u+iFjAAAAAn+QNyvjNdXmo5UQAAAABJRU5ErkJggg==" x="10.0" y="59.6" width="32.58" height="42.5" preserveAspectRatio="xMidYMid meet"/>`;
+  }
+  function sharpGlyph(x,y){
+    return `<g stroke="${INK}" fill="none" stroke-linecap="round">
+      <line x1="${x-3}" y1="${y-9}" x2="${x-3}" y2="${y+6}" stroke-width="1.6"/>
+      <line x1="${x+3}" y1="${y-6}" x2="${x+3}" y2="${y+9}" stroke-width="1.6"/>
+      <line x1="${x-6}" y1="${y-2.5}" x2="${x+6}" y2="${y-4.5}" stroke-width="2.6"/>
+      <line x1="${x-6}" y1="${y+4.5}" x2="${x+6}" y2="${y+2.5}" stroke-width="2.6"/></g>`;
+  }
+  function flatGlyph(x,y){
+    return `<g stroke="${INK}" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="${x-3}" y1="${y-12}" x2="${x-3}" y2="${y+5}" stroke-width="1.7"/>
+      <path d="M ${x-3} ${y-2} C ${x+6} ${y-5}, ${x+6} ${y+6}, ${x-3} ${y+4}" stroke-width="1.7"/></g>`;
+  }
+  function renderStaff(q){
+    const y = noteY(q.d);
+    let s = `<svg viewBox="0 22 210 124" role="img" aria-label="Note im Bassschlüssel">`;
+    for(let i=0;i<5;i++){ const ly=staffTop+i*gap;
+      s += `<line x1="8" y1="${ly}" x2="196" y2="${ly}" stroke="${INK}" stroke-width="1.2"/>`; }
+    s += bassClef();
+    const lx1=nx-14, lx2=nx+14;
+    for(let ly=120; ly<=y+0.1; ly+=gap) s += `<line x1="${lx1}" y1="${ly}" x2="${lx2}" y2="${ly}" stroke="${INK}" stroke-width="1.3"/>`;
+    for(let ly=48;  ly>=y-0.1; ly-=gap) s += `<line x1="${lx1}" y1="${ly}" x2="${lx2}" y2="${ly}" stroke="${INK}" stroke-width="1.3"/>`;
+    if(q.acc==='sharp') s += sharpGlyph(nx-22, y);
+    if(q.acc==='flat')  s += flatGlyph(nx-22, y);
+    s += `<ellipse cx="${nx}" cy="${y}" rx="6.6" ry="5" transform="rotate(-18 ${nx} ${y})" fill="${INK}"/>`;
+    s += `</svg>`;
+    return s;
+  }
+
+  /* ----- Ablauf ----- */
+  const $=id=>document.getElementById(id);
+  let questions=[], idx=0, clicks=0, answered=false, records=[];
+  let t0=0, clockTimer=null, chosenN=60;
+
+  document.querySelectorAll('.lenbtn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      chosenN=parseInt(b.dataset.n,10);
+      document.querySelectorAll('.lenbtn').forEach(x=>x.style.borderColor='');
+      b.style.borderColor='var(--violet)';
+      $('startBtn').textContent=`Los geht’s – ${chosenN} Fragen`;
+    });
+  });
+  $('startBtn').addEventListener('click', startTest);
+  $('endBtn').addEventListener('click', ()=>{ if(records.length>0) finish(); });
+  $('againBtn').addEventListener('click', ()=> show('start'));
+
+  function show(w){ ['start','test','result'].forEach(s=>$(s).classList.toggle('hidden', s!==w)); window.scrollTo(0,0); }
+  function fmt(ms){ const s=Math.round(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+
+  function startTest(){
+    questions = buildPool(chosenN); idx=0; records=[];
+    $('qTot').textContent = questions.length;
+    show('test'); t0=Date.now();
+    clearInterval(clockTimer);
+    clockTimer=setInterval(()=>{ $('clock').textContent=fmt(Date.now()-t0); },500);
+    $('clock').textContent='0:00';
+    renderQuestion();
+  }
+
+  function renderQuestion(){
+    const q=questions[idx]; clicks=0; answered=false;
+    $('qNum').textContent=idx+1;
+    $('prog').style.width=(idx/questions.length*100)+'%';
+    $('stage').innerHTML=renderStaff(q);
+    $('status').className='status'; $('status').innerHTML='&nbsp;';
+    const opts=$('opts'); opts.innerHTML='';
+    q.options.forEach((name,i)=>{
+      const btn=document.createElement('button');
+      btn.className='opt'; btn.type='button';
+      btn.innerHTML=`<span class="k">${i+1}</span>${name}`;
+      btn.dataset.name=name;
+      btn.addEventListener('click',()=>pick(btn,q));
+      opts.appendChild(btn);
+    });
+  }
+
+  function pick(btn,q){
+    if(answered||btn.disabled) return;
+    clicks++;
+    if(btn.dataset.name===q.correct){
+      answered=true; btn.classList.add('correct');
+      [...$('opts').children].forEach(b=>b.disabled=true);
+      const st=$('status'); st.className='status ok'; st.textContent='Richtig! ✓';
+      records.push({ correct:q.correct, hasAcc:q.hasAcc, clicks, firstTry: clicks===1 });
+      $('prog').style.width=((idx+1)/questions.length*100)+'%';
+      setTimeout(next,700);
+    } else {
+      btn.classList.add('wrong'); btn.disabled=true;
+      const st=$('status'); st.className='status no'; st.textContent='Noch nicht – probier’s nochmal 🔁';
+    }
+  }
+  function next(){ idx++; if(idx>=questions.length) finish(); else renderQuestion(); }
+
+  /* ----- Auswertung ----- */
+  function verdict(A){
+    if(A>=0.95) return {word:'Kaum 🌟', msg:'Klasse – du liest den Bassschlüssel sehr sicher. Ab und zu wiederholen reicht.'};
+    if(A>=0.85) return {word:'Wenig',   msg:'Schon richtig gut! Nur noch ein bisschen Feinschliff.'};
+    if(A>=0.70) return {word:'Etwas',   msg:'Solide Grundlage – übe regelmäßig weiter, dann sitzt es.'};
+    if(A>=0.55) return {word:'Deutlich',msg:'Der Anfang steht. Nimm dir gezielt die schwachen Punkte vor.'};
+    return {word:'Viel 💪', msg:'Noch wackelig – aber dranbleiben! Schritt für Schritt üben.'};
+  }
+  function cls(acc){ return acc>=0.85?'g':(acc>=0.6?'a':'r'); }
+
+  function finish(){
+    clearInterval(clockTimer);
+    show('result');
+    $('rTime').textContent = fmt(Date.now()-t0);
+    const totalClicks = records.reduce((s,x)=>s+x.clicks,0);
+    $('rClicks').textContent = totalClicks + ' (' + records.length + ' min.)';
+
+    const A = records.filter(x=>x.firstTry).length / records.length;
+    const v = verdict(A);
+    $('vWord').textContent = v.word;
+    $('vMeter').style.width = Math.round(A*100)+'%';
+    $('vMsg').innerHTML = v.msg + ` <span style="color:var(--muted)">(${Math.round(A*100)}% auf Anhieb richtig)</span>`;
+
+    // ohne / mit Vorzeichen
+    function subScore(pred,label){
+      const r=records.filter(pred); if(r.length===0) return '';
+      const acc=r.filter(x=>x.firstTry).length/r.length;
+      return `<div class="subcard ${cls(acc)}"><div class="l">${label}</div><div class="v">${Math.round(acc*100)}%</div></div>`;
+    }
+    $('subScores').innerHTML =
+      subScore(x=>!x.hasAcc,'ohne Vorzeichen') + subScore(x=>x.hasAcc,'mit Vorzeichen');
+
+    // Übe besonders … (nach Tonname)
+    const per={};
+    records.forEach(r=>{ (per[r.correct]=per[r.correct]||{n:0,ft:0}); per[r.correct].n++; if(r.firstTry) per[r.correct].ft++; });
+    const weak=Object.entries(per).map(([nm,o])=>({nm,ft:o.ft,n:o.n,acc:o.ft/o.n}))
+                 .filter(o=>o.acc<0.75).sort((a,b)=> a.acc-b.acc || (b.n-b.ft)-(a.n-a.ft));
+    const box=$('weakBox');
+    if(weak.length===0){
+      box.innerHTML='🎉 <b style="color:var(--green)">Alle Töne sicher!</b> Kein Ton war wiederholt schwer.';
+    } else {
+      const list = weak.slice(0,8).map(w=>`<b>${w.nm}</b> (${w.ft}/${w.n})`).join(' · ');
+      box.innerHTML = `🔎 <b>Übe besonders:</b> ${list}` + (weak.length>8? ' …':'');
+    }
+  }
+
+  document.addEventListener('keydown',e=>{
+    if($('test').classList.contains('hidden')) return;
+    const k=parseInt(e.key,10);
+    if(k>=1&&k<=4){ const b=$('opts').children[k-1]; if(b) b.click(); }
+  });
+})();
+</script>
+</body>
+</html>
