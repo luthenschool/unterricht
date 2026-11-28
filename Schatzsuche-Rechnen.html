@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ellas Schatzsuche</title>
+<style>
+  :root{
+    --ink:#123047;
+    --sea:#2a9fd6;
+    --sea-deep:#1670a8;
+    --sand:#f6dfa4;
+    --green:#3fae5a;
+    --red:#e63946;
+    --gold:#f4b740;
+    --gold-deep:#c98a0b;
+    --paper:#fffaf0;
+    --card:#ffffff;
+    --muted:#5d7385;
+    --line:#d6e6f0;
+    --ok:#1f9d57;
+    --ok-soft:#e2f6ea;
+    --bad:#d9480f;
+    --bad-soft:#fdebe2;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"SF Pro Rounded","Nunito","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,#bfe7fb 0%,#e6f6fd 45%,#fdf6e3 100%);
+    min-height:100dvh;
+    padding:16px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  .card{background:var(--card);border-radius:24px;padding:22px;box-shadow:0 10px 30px rgba(18,48,71,.12)}
+  h1{font-size:clamp(1.6rem,4.5vw,2.4rem);margin:.1rem 0 .4rem;letter-spacing:-.01em}
+  h2{font-size:1.3rem;margin:.2rem 0 .6rem}
+  button{font:inherit;cursor:pointer;color:inherit}
+  .screen{display:none}
+  .screen.active{display:block}
+
+  /* ---------- Start ---------- */
+  .intro{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center}
+  .intro .girl{width:150px}
+  .bubble{position:relative;background:var(--paper);border:3px solid #f0d9a8;border-radius:20px;padding:14px 16px;font-size:1.12rem;line-height:1.5}
+  .bubble::before{content:"";position:absolute;left:-16px;top:40px;border:8px solid transparent;border-right-color:#f0d9a8;border-width:10px 14px 10px 0}
+  .settings{display:grid;gap:16px;margin-top:20px}
+  .setting h3{margin:0 0 8px;font-size:1.05rem}
+  .seg{display:flex;flex-wrap:wrap;gap:8px}
+  .seg button{flex:1 1 140px;min-height:58px;border:3px solid var(--line);background:#f5fbff;border-radius:16px;padding:8px 12px;font-size:1.05rem;font-weight:700;text-align:center;line-height:1.2}
+  .seg button small{display:block;font-weight:500;font-size:.82rem;color:var(--muted);margin-top:2px}
+  .seg button[aria-pressed="true"]{border-color:var(--sea-deep);background:#dff1fc;box-shadow:inset 0 0 0 2px var(--sea-deep)}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  input[type=text]{font:inherit;font-size:1.1rem;padding:12px 14px;border-radius:14px;border:3px solid var(--line);min-width:0;width:100%;max-width:320px}
+  label.check{display:flex;gap:10px;align-items:center;font-size:1.02rem;cursor:pointer}
+  label.check input{width:24px;height:24px}
+  .big-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:62px;padding:12px 28px;border:0;border-radius:20px;font-size:1.3rem;font-weight:800;color:#fff;background:linear-gradient(180deg,#ffb733,#f08c00);box-shadow:0 6px 0 #b86500;transition:transform .08s}
+  .big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b86500}
+  .big-btn.blue{background:linear-gradient(180deg,#3db2ef,#1670a8);box-shadow:0 6px 0 #0d4b73}
+  .big-btn.green{background:linear-gradient(180deg,#4cc46e,#23893f);box-shadow:0 6px 0 #165c29}
+  .best{color:var(--muted);font-size:.95rem}
+
+  /* ---------- Game ---------- */
+  .topbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .title-sm{font-weight:800;font-size:1.15rem}
+  .stats{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:1.05rem;box-shadow:0 2px 8px rgba(18,48,71,.1)}
+  .chip.pop{animation:pop .45s}
+  @keyframes pop{40%{transform:scale(1.3)}}
+  .icon-btn{border:0;background:#fff;border-radius:999px;min-width:44px;height:44px;font-size:1.2rem;box-shadow:0 2px 8px rgba(18,48,71,.1);padding:0 12px}
+
+  .map{width:100%;display:block;border-radius:22px;background:linear-gradient(180deg,#5fc3ef,#2a9fd6 60%,#1d86c0);box-shadow:inset 0 0 0 4px rgba(255,255,255,.35),0 8px 24px rgba(18,48,71,.18)}
+  .wave{animation:drift 6s ease-in-out infinite alternate}
+  .wave.b{animation-duration:8s;animation-delay:-3s}
+  @keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
+  .bob{animation:bob 2.2s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-4px) rotate(-2deg)}}
+
+  .play{display:grid;grid-template-columns:1fr 300px;gap:16px;margin-top:14px;align-items:start}
+  .task-card{position:relative}
+  .ella-row{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+  .ella-row .girl{width:72px;flex:none}
+  .ella-row .bubble{flex:1;font-size:1.05rem;padding:10px 14px;min-height:52px}
+  .ella-row .bubble::before{top:14px}
+  .bubble.ok{background:var(--ok-soft);border-color:#9fdcb7}
+  .bubble.ok::before{border-right-color:#9fdcb7}
+  .bubble.bad{background:var(--bad-soft);border-color:#f5b99d}
+  .bubble.bad::before{border-right-color:#f5b99d}
+  .task{display:flex;justify-content:center;align-items:center;gap:.35em;flex-wrap:wrap;font-size:clamp(2.4rem,8vw,3.6rem);font-weight:800;padding:14px 0 8px;font-variant-numeric:tabular-nums}
+  .slot{display:inline-flex;align-items:center;justify-content:center;min-width:2.1em;height:1.35em;padding:0 .2em;border-radius:16px;border:4px dashed var(--sea);background:#f0f9ff;color:var(--sea-deep)}
+  .slot.filled{border-style:solid}
+  .slot.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+  .slot.bad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+  .shake{animation:shake .45s}
+  @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .progress-dots{display:flex;justify-content:center;gap:6px;margin:4px 0 6px;flex-wrap:wrap}
+  .progress-dots span{width:16px;height:16px;border-radius:50%;background:#dbe9f2}
+  .progress-dots span.done{background:var(--gold);box-shadow:0 0 0 2px var(--gold-deep) inset}
+  .next-island{text-align:center;color:var(--muted);font-size:.95rem}
+  .tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  .tool{border:3px solid var(--line);background:#fff;border-radius:16px;padding:10px 16px;font-weight:700;font-size:1rem;min-height:50px}
+  .tool:active{transform:translateY(2px)}
+
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .pad button{min-height:64px;border:0;border-radius:18px;font-size:1.8rem;font-weight:800;background:#fff;box-shadow:0 5px 0 #c7dbe8,0 2px 10px rgba(18,48,71,.08)}
+  .pad button:active{transform:translateY(3px);box-shadow:0 2px 0 #c7dbe8}
+  .pad .del{background:#ffe8e0;box-shadow:0 5px 0 #f0b9a5;font-size:1.5rem}
+  .pad .go{background:linear-gradient(180deg,#4cc46e,#23893f);color:#fff;box-shadow:0 5px 0 #165c29;font-size:1.5rem}
+  .pad button:disabled{opacity:.5}
+
+  .hint{margin-top:14px;border-radius:18px;background:#fff8e6;border:3px solid #f6d68a;padding:12px 14px;display:none}
+  .hint.show{display:block;animation:fadein .3s}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px)}}
+  .hint-head{font-weight:800;margin-bottom:8px}
+  .blocks-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:8px}
+  .blocks{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .blocks .vis{display:flex;gap:3px;align-items:flex-end;flex-wrap:wrap;max-width:260px}
+  .bar{width:11px;height:110px;border-radius:3px;background:repeating-linear-gradient(180deg,var(--c) 0 10px,rgba(0,0,0,.25) 10px 11px)}
+  .cubes{display:grid;grid-template-columns:repeat(2,11px);gap:0;align-content:end}
+  .cube{width:11px;height:11px;background:var(--c);border:1px solid rgba(0,0,0,.25);border-radius:2px}
+  .blocks .lbl{font-weight:800;font-size:1.1rem}
+  .op-sign{font-size:1.6rem;font-weight:800;align-self:center}
+  .steps{margin:6px 0 0;padding-left:0;list-style:none;font-size:1.2rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .steps li{padding:3px 0}
+  .steps .arrow{color:var(--gold-deep)}
+  .solution{font-size:1.15rem;font-weight:800;color:var(--bad)}
+
+  /* ---------- Modal ---------- */
+  .modal{position:fixed;inset:0;background:rgba(10,40,60,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal.hidden{display:none}
+  .modal-card{background:var(--paper);border-radius:26px;max-width:560px;width:100%;max-height:92dvh;overflow:auto;padding:24px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:fadein .35s}
+  .modal-emoji{font-size:5rem;line-height:1.1}
+  .modal-card p{font-size:1.15rem;line-height:1.55}
+  .pieces{display:flex;justify-content:center;gap:6px;margin:12px 0 18px}
+  .piece{width:52px;height:52px;border-radius:10px;background:#e1e7ec;display:flex;align-items:center;justify-content:center;font-size:1.6rem;filter:grayscale(1);opacity:.45}
+  .piece.have{background:#f3d9a0;filter:none;opacity:1;box-shadow:inset 0 0 0 3px #c9a25a}
+  .piece.new{animation:pop .6s 2}
+
+  .chest{width:220px;max-width:70%;margin:0 auto;display:block}
+  .chest .lid{transform-origin:30px 70px;transition:transform 1s cubic-bezier(.3,1.6,.5,1)}
+  .chest.open .lid{transform:rotate(-38deg)}
+  .chest .glow{opacity:0;transition:opacity .8s .5s}
+  .chest.open .glow{opacity:1}
+
+  .certificate{margin-top:16px;border:6px double var(--gold-deep);border-radius:18px;padding:18px;background:#fffdf5;text-align:center}
+  .certificate h2{font-size:1.5rem;margin:.2rem 0}
+  .certificate .name{font-size:1.6rem;font-weight:800;color:var(--sea-deep);margin:.3rem 0}
+  .certificate table{margin:10px auto 0;border-collapse:collapse;font-size:1.05rem}
+  .certificate td{padding:3px 10px;text-align:left}
+  .certificate td:first-child{color:var(--muted)}
+  .modal-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+
+  #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:60}
+  .fall{position:absolute;top:-40px;font-size:1.8rem;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+  .float{position:absolute;font-weight:800;font-size:1.6rem;color:var(--gold-deep);animation:floatup 1s ease-out forwards;text-shadow:0 2px 0 #fff}
+  @keyframes floatup{to{transform:translateY(-60px);opacity:0}}
+
+  @media (max-width:760px){
+    .play{grid-template-columns:1fr}
+    .intro{grid-template-columns:90px 1fr}
+    .intro .girl{width:90px}
+    .bubble{font-size:1.02rem}
+    .card{padding:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+  @media print{
+    body{background:#fff;padding:0}
+    body *{visibility:hidden}
+    #certificate,#certificate *{visibility:visible}
+    #certificate{position:absolute;left:0;top:0;width:100%}
+    .modal{position:static;background:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ STARTBILDSCHIRM ============ -->
+  <section id="screen-start" class="screen active">
+    <div class="card">
+      <h1>⛵ Ellas Schatzsuche</h1>
+      <div class="intro">
+        <div class="girl" data-girl="happy"></div>
+        <div class="bubble">
+          <b>Ahoi!</b> Ich bin <b>Ella</b>, Kapitänin der „Seestern“.
+          Meine Oma hat mir eine alte Schatzkarte geschenkt – aber sie ist in <b>5 Stücke</b> zerrissen!
+          Die Stücke liegen auf fünf Inseln verteilt. Hilfst du mir? <b>Jede richtige Rechnung bläst Wind in unsere Segel!</b>
+        </div>
+      </div>
+
+      <div class="settings">
+        <div class="setting">
+          <h3>Wie heißt du?</h3>
+          <input type="text" id="player-name" maxlength="24" placeholder="Dein Name" autocomplete="off">
+        </div>
+
+        <div class="setting">
+          <h3>Was möchtest du rechnen?</h3>
+          <div class="seg" id="set-op">
+            <button data-v="plus">➕ Plus<small>Addition</small></button>
+            <button data-v="minus">➖ Minus<small>Subtraktion</small></button>
+            <button data-v="mix">➕➖ Gemischt<small>Plus und Minus</small></button>
+          </div>
+        </div>
+
+        <div class="setting">
+          <h3>Wie stürmisch ist das Meer?</h3>
+          <div class="seg" id="set-level">
+            <button data-v="1">🐟 Ruhig<small>ohne Zehnerübergang<br>z.B. 34 + 25</small></button>
+            <button data-v="2">🐬 Windig<small>mit Zehnerübergang<br>z.B. 47 + 8</small></button>
+            <button data-v="3">🐳 Stürmisch<small>mit Zehnerübergang<br>z.B. 38 + 45</small></button>
+          </div>
+        </div>
+
+        <div class="setting">
+          <h3>Wie viele Aufgaben bis zur nächsten Insel?</h3>
+          <div class="seg" id="set-per">
+            <button data-v="3">3<small>kurze Reise</small></button>
+            <button data-v="5">5<small>normale Reise</small></button>
+            <button data-v="8">8<small>lange Reise</small></button>
+          </div>
+        </div>
+
+        <div class="setting">
+          <label class="check"><input type="checkbox" id="set-missing"> Auch Aufgaben mit Lücke, z.B. <b>&nbsp;34 + ☐ = 50</b></label>
+        </div>
+
+        <div class="row" style="justify-content:space-between">
+          <button class="big-btn" id="btn-start">⚓ Leinen los!</button>
+          <span class="best" id="best"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SPIEL ============ -->
+  <section id="screen-game" class="screen">
+    <div class="topbar">
+      <div class="title-sm">⛵ Ellas Schatzsuche</div>
+      <div class="stats">
+        <span class="chip" id="chip-coins" title="Goldmünzen">🪙 <span id="coins">0</span></span>
+        <span class="chip" id="chip-map" title="Kartenstücke">🗺️ <span id="pieces">0</span>/5</span>
+        <button class="icon-btn" id="btn-sound" title="Ton an/aus" aria-label="Ton an oder aus">🔔</button>
+        <button class="icon-btn" id="btn-home" title="Zum Hafen (Startseite)" aria-label="Zur Startseite">🏠</button>
+      </div>
+    </div>
+
+    <svg class="map" id="map" viewBox="0 0 1000 400" role="img" aria-label="Seekarte mit Ellas Schiff und fünf Inseln"></svg>
+
+    <div class="play">
+      <div class="card task-card">
+        <div class="ella-row">
+          <div class="girl" id="ella-small" data-girl="happy"></div>
+          <div class="bubble" id="say">Los geht's! Rechne die Aufgabe.</div>
+        </div>
+        <div class="task" id="task" aria-live="polite"></div>
+        <div class="progress-dots" id="dots"></div>
+        <div class="next-island" id="next-island"></div>
+        <div class="tools">
+          <button class="tool" id="btn-hint">🦜 Pippos Tipp</button>
+          <button class="tool" id="btn-read">🔈 Vorlesen</button>
+        </div>
+        <div class="hint" id="hint"></div>
+      </div>
+      <div class="card">
+        <div class="pad" id="pad">
+          <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+          <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+          <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+          <button data-k="del" class="del" aria-label="Löschen">⌫</button>
+          <button data-k="0">0</button>
+          <button data-k="ok" class="go" aria-label="Prüfen">✔</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal hidden" id="modal"><div class="modal-card" id="modal-card"></div></div>
+<div id="fx"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= Grafiken ================= */
+function girlSVG(mood){
+  var mouth = mood==="wow"
+    ? '<ellipse cx="60" cy="83" rx="5" ry="6" fill="#8a2c2c"/>'
+    : mood==="think"
+      ? '<path d="M52 83 q8 -3 16 0" stroke="#8a2c2c" stroke-width="3" fill="none" stroke-linecap="round"/>'
+      : '<path d="M49 79 q11 12 22 0" stroke="#8a2c2c" stroke-width="3.5" fill="#fff" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 120 140" aria-hidden="true">'+
+    '<path d="M24 64 q-12 24 2 44" stroke="#7a4a21" stroke-width="12" fill="none" stroke-linecap="round"/>'+
+    '<path d="M96 64 q12 24 -2 44" stroke="#7a4a21" stroke-width="12" fill="none" stroke-linecap="round"/>'+
+    '<circle cx="26" cy="108" r="6" fill="#e63946"/><circle cx="94" cy="108" r="6" fill="#e63946"/>'+
+    '<path d="M28 140 q0 -34 32 -36 q32 2 32 36 z" fill="#1d6fb8"/>'+
+    '<path d="M33 122 h54 M31 132 h58" stroke="#fff" stroke-width="4"/>'+
+    '<circle cx="60" cy="62" r="34" fill="#7a4a21"/>'+
+    '<circle cx="60" cy="67" r="28" fill="#f7cfa6"/>'+
+    '<path d="M33 60 Q46 47 60 51 Q74 47 87 60 Q86 44 60 42 Q34 44 33 60Z" fill="#7a4a21"/>'+
+    '<path d="M25 54 Q29 22 60 22 Q91 22 95 54 Q60 40 25 54Z" fill="#e63946"/>'+
+    '<path d="M92 46 l16 -8 l-3 14 z M92 48 l14 6 l-10 6 z" fill="#c92a37"/>'+
+    '<circle cx="45" cy="36" r="2.5" fill="#fff"/><circle cx="60" cy="30" r="2.5" fill="#fff"/><circle cx="75" cy="36" r="2.5" fill="#fff"/>'+
+    '<circle cx="49" cy="67" r="4" fill="#2b2b2b"/><circle cx="71" cy="67" r="4" fill="#2b2b2b"/>'+
+    '<circle cx="50.5" cy="65.5" r="1.3" fill="#fff"/><circle cx="72.5" cy="65.5" r="1.3" fill="#fff"/>'+
+    '<circle cx="42" cy="77" r="5" fill="#f28b8b" opacity=".5"/><circle cx="78" cy="77" r="5" fill="#f28b8b" opacity=".5"/>'+
+    '<circle cx="55" cy="74" r="1" fill="#c98b5e"/><circle cx="65" cy="74" r="1" fill="#c98b5e"/><circle cx="60" cy="76" r="1" fill="#c98b5e"/>'+
+    mouth + '</svg>';
+}
+function renderGirls(){
+  document.querySelectorAll("[data-girl]").forEach(function(el){ el.innerHTML = girlSVG(el.getAttribute("data-girl")); });
+}
+function setMood(m){ var el=document.getElementById("ella-small"); el.setAttribute("data-girl",m); el.innerHTML=girlSVG(m); }
+
+var ISLANDS = [
+  {name:"Papageienfelsen", icon:"🦜", big:"🦜", x:230, y:150,
+   text:"Auf dem Felsen sitzt Papagei <b>Pippo</b>. „Krah! Ihr rechnet ja prima!“ Er schenkt euch das <b>erste Kartenstück</b> – und fliegt ab jetzt mit. Wenn du nicht weiterweißt, drück auf <b>„Pippos Tipp“</b>!"},
+  {name:"Muschelstrand", icon:"🐚", big:"🐚", x:400, y:300,
+   text:"Am Strand glitzern tausend Muscheln. In der allergrößten Muschel steckt das <b>zweite Kartenstück</b>!"},
+  {name:"Krakenbucht", icon:"🐙", big:"🐙", x:575, y:125,
+   text:"Huch! Ein riesiger Krake taucht auf! Aber Krake <b>Kuno</b> ist ganz freundlich – er liebt Rechenaufgaben. Zur Belohnung reicht er euch mit einem seiner acht Arme das <b>dritte Kartenstück</b>."},
+  {name:"Nebelinsel", icon:"☁️", big:"🌫️", x:745, y:290,
+   text:"Dichter Nebel! Man sieht kaum die eigene Nasenspitze. Zum Glück leuchtet ein Leuchtturm den Weg. Die Leuchtturmwärterin hat das <b>vierte Kartenstück</b> für euch aufbewahrt."},
+  {name:"Schatzinsel", icon:"💰", big:"🏝️", x:905, y:120, text:""}
+];
+var PORT = {x:70, y:330};
+var PTS = [PORT].concat(ISLANDS);
+
+function buildMap(){
+  var s = '';
+  s += '<defs><radialGradient id="isl" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#7fd36b"/><stop offset="1" stop-color="#3fae5a"/></radialGradient></defs>';
+  // Wellen
+  var w='';
+  for(var r=0;r<6;r++){
+    for(var c=0;c<7;c++){
+      var x=(c*160+(r%2)*80)-40, y=40+r*66;
+      w+='<path d="M'+x+' '+y+' q10 -8 20 0 q10 8 20 0" stroke="rgba(255,255,255,.45)" stroke-width="3" fill="none" stroke-linecap="round"/>';
+    }
+  }
+  s += '<g class="wave">'+w+'</g>';
+  // Kompass
+  s += '<g transform="translate(940,350)" opacity=".85"><circle r="30" fill="#fff8e6" stroke="#c9a25a" stroke-width="3"/>'+
+       '<path d="M0 -24 L6 0 L0 24 L-6 0Z" fill="#e63946"/><path d="M0 0 L6 0 L0 24 L-6 0Z" fill="#123047"/>'+
+       '<text y="-32" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">N</text></g>';
+  // Route
+  var pts = PTS.map(function(p){return p.x+","+p.y;}).join(" ");
+  s += '<polyline points="'+pts+'" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="5" stroke-dasharray="4 14" stroke-linecap="round"/>';
+  s += '<polyline id="trail" points="'+PORT.x+','+PORT.y+'" fill="none" stroke="#ffd24d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+  // Hafen
+  s += '<g transform="translate('+PORT.x+','+PORT.y+')"><ellipse rx="58" ry="20" cy="26" fill="#e8c983"/>'+
+       '<rect x="-44" y="10" width="30" height="16" fill="#9c6b3b"/><path d="M-48 10 L-29 -4 L-10 10Z" fill="#e63946"/>'+
+       '<text x="0" y="62" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">Hafen</text></g>';
+  // Inseln
+  ISLANDS.forEach(function(isl,i){
+    var last = i===ISLANDS.length-1;
+    s += '<g id="isl-'+i+'" transform="translate('+isl.x+','+isl.y+')">'+
+      '<ellipse rx="'+(last?70:56)+'" ry="'+(last?28:22)+'" cy="18" fill="#f6dfa4"/>'+
+      '<ellipse rx="'+(last?50:38)+'" ry="'+(last?18:14)+'" cy="12" fill="url(#isl)"/>'+
+      '<text y="10" text-anchor="middle" font-size="'+(last?38:32)+'">'+isl.icon+'</text>'+
+      (last?'<text x="34" y="26" font-size="26" font-weight="900" fill="#e63946">✕</text>':'')+
+      '<g class="flag" id="flag-'+i+'" style="display:none"><rect x="30" y="-30" width="3" height="40" fill="#5b3a1a"/><path d="M33 -30 L56 -22 L33 -14Z" fill="#e63946"/></g>'+
+      '<text y="'+(last?62:56)+'" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" stroke="#1670a8" stroke-width="4" paint-order="stroke">'+isl.name+'</text>'+
+      '</g>';
+  });
+  // Schiff
+  s += '<g id="ship" transform="translate('+PORT.x+','+PORT.y+')"><g class="bob"><g transform="translate(0,-34)">'+
+       '<path d="M-44 0 L44 0 L30 20 L-30 20Z" fill="#8b5a2b"/><path d="M-44 0 L44 0 L41 5 L-41 5Z" fill="#6b4220"/>'+
+       '<circle cx="-14" cy="11" r="3" fill="#f6dfa4"/><circle cx="0" cy="11" r="3" fill="#f6dfa4"/><circle cx="14" cy="11" r="3" fill="#f6dfa4"/>'+
+       '<rect x="-2" y="-62" width="4" height="62" fill="#5b3a1a"/>'+
+       '<path d="M4 -56 Q40 -32 4 -10Z" fill="#fff" stroke="#d9e3ea" stroke-width="1.5"/>'+
+       '<path d="M-4 -48 Q-30 -28 -4 -10Z" fill="#fff4d6" stroke="#e8d6a8" stroke-width="1.5"/>'+
+       '<text x="17" y="-27" text-anchor="middle" font-size="14">⭐</text>'+
+       '<path d="M2 -62 L22 -67 L2 -73Z" fill="#e63946"/>'+
+       '<circle cx="-24" cy="-8" r="7" fill="#f7cfa6"/><path d="M-31 -10 Q-24 -20 -17 -10Z" fill="#e63946"/>'+
+       '</g></g></g>';
+  // Vordere Wellen
+  var w2='';
+  for(var c2=0;c2<8;c2++){ var x2=c2*140-20; w2+='<path d="M'+x2+' 392 q15 -10 30 0 q15 10 30 0" stroke="rgba(255,255,255,.5)" stroke-width="3" fill="none"/>'; }
+  s += '<g class="wave b">'+w2+'</g>';
+  document.getElementById("map").innerHTML = s;
+}
+
+/* ================= Zustand ================= */
+var store = {
+  get:function(k,d){ try{ var v=localStorage.getItem("ella-schatz-"+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem("ella-schatz-"+k, JSON.stringify(v)); }catch(e){} }
+};
+var settings = store.get("settings", {op:"plus", level:1, per:5, missing:false, name:""});
+var soundOn = store.get("sound", true);
+
+var G = null; // Spielstand
+
+/* ================= Aufgaben ================= */
+function rnd(a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
+
+function makeAdd(level){
+  for(var i=0;i<1000;i++){
+    var a,b;
+    if(level===1){
+      var k=Math.random()<0.2?0:rnd(1,2);
+      if(k===0){ a=rnd(1,9)*10; b=rnd(1,9)*10; }
+      else if(k===1){ a=rnd(11,89); b=rnd(1,9); }
+      else { a=rnd(11,79); b=rnd(11,79); }
+      if((a%10)+(b%10)>=10) continue;
+    } else if(level===2){
+      if(Math.random()<0.7){ a=rnd(11,89); b=rnd(3,9); if(a%10===0 || (a%10)+b<10) continue; }
+      else { a=rnd(11,79); b=rnd(11,79); if((a%10)+(b%10)>=10) continue; }
+    } else {
+      a=rnd(12,88); b=rnd(12,88);
+      if(a%10===0 || b%10===0 || (a%10)+(b%10)<10) continue;
+    }
+    if(a+b>100) continue;
+    return {a:a,b:b,op:"+",c:a+b};
+  }
+  return {a:40,b:7,op:"+",c:47};
+}
+function makeSub(level){
+  for(var i=0;i<1000;i++){
+    var a,b;
+    if(level===1){
+      var k=Math.random()<0.2?0:rnd(1,2);
+      if(k===0){ a=rnd(2,10)*10; b=rnd(1,a/10-1)*10; }
+      else if(k===1){ a=rnd(11,99); b=rnd(1,9); if(a%10<b) continue; }
+      else { a=rnd(21,99); b=rnd(11,a-1); if(a%10<b%10) continue; }
+    } else if(level===2){
+      if(Math.random()<0.7){ a=rnd(21,99); b=rnd(3,9); if(a%10>=b) continue; }
+      else { a=rnd(31,99); b=rnd(11,a-1); if(a%10<b%10) continue; }
+    } else {
+      a=rnd(31,99); b=rnd(12,a-3);
+      if(b%10===0 || a%10>=b%10) continue;
+    }
+    if(a-b<1) continue;
+    return {a:a,b:b,op:"−",c:a-b};
+  }
+  return {a:47,b:5,op:"−",c:42};
+}
+function newTask(){
+  var op = settings.op==="mix" ? (Math.random()<0.5?"plus":"minus") : settings.op;
+  var t, key, tries=0;
+  do{
+    t = op==="plus" ? makeAdd(settings.level) : makeSub(settings.level);
+    key = t.a+t.op+t.b; tries++;
+  } while(G.recent.indexOf(key)>=0 && tries<50);
+  G.recent.push(key); if(G.recent.length>20) G.recent.shift();
+  t.type = (settings.missing && Math.random()<0.35) ? "missing" : "normal";
+  t.answer = t.type==="missing" ? t.b : t.c;
+  return t;
+}
+
+/* ================= Tipps ================= */
+function blocksHTML(n,color,label){
+  var tens=Math.floor(n/10), ones=n%10, v='';
+  for(var i=0;i<tens;i++) v+='<div class="bar"></div>';
+  if(ones){ v+='<div class="cubes">'; for(var j=0;j<ones;j++) v+='<div class="cube"></div>'; v+='</div>'; }
+  return '<div class="blocks" style="--c:'+color+'"><div class="vis">'+v+'</div><div class="lbl">'+label+'</div></div>';
+}
+function stepsAdd(a,b){
+  var L=[], cur=a, t=b-b%10, u=b%10;
+  if(t>0){ L.push([cur,"+",t,cur+t]); cur+=t; }
+  if(u>0){
+    var r=cur%10;
+    if(r!==0 && r+u>10){ var to=10-r; L.push([cur,"+",to,cur+to]); cur+=to; L.push([cur,"+",u-to,cur+u-to]); cur+=u-to; }
+    else { L.push([cur,"+",u,cur+u]); cur+=u; }
+  }
+  if(L.length===1){
+    if(a%10===0 && b%10===0) return [(a/10)+" Zehner + "+(b/10)+" Zehner = ? Zehner"];
+    if(b<10) return ["Erst die Einer: "+(a%10)+" + "+b+" = "+(a%10+b), (a-a%10)+" + "+(a%10+b)+" = ?"];
+    if(b%10===0) return ["Erst die Zehner: "+(a-a%10)+" + "+b+" = "+(a-a%10+b), (a-a%10+b)+" + "+(a%10)+" = ?"];
+  }
+  return L.map(function(s,i){ return s[0]+" + "+s[2]+" = "+(i===L.length-1?"?":s[3]); });
+}
+function stepsSub(a,b){
+  var L=[], cur=a, t=b-b%10, u=b%10;
+  if(t>0){ L.push([cur,t,cur-t]); cur-=t; }
+  if(u>0){
+    var r=cur%10;
+    if(r!==0 && r<u){ L.push([cur,r,cur-r]); cur-=r; L.push([cur,u-r,cur-(u-r)]); cur-=u-r; }
+    else { L.push([cur,u,cur-u]); cur-=u; }
+  }
+  if(L.length===1){
+    if(a%10===0 && b%10===0) return [(a/10)+" Zehner − "+(b/10)+" Zehner = ? Zehner"];
+    if(b<10 && a%10===0) return ["Denk an: 10 − "+b+" = "+(10-b), (a-10)+" + "+(10-b)+" = ?"];
+    if(b<10) return ["Erst die Einer: "+(a%10)+" − "+b+" = "+(a%10-b), (a-a%10)+" + "+(a%10-b)+" = ?"];
+    if(b%10===0) return ["Erst die Zehner: "+(a-a%10)+" − "+b+" = "+(a-a%10-b), (a-a%10-b)+" + "+(a%10)+" = ?"];
+  }
+  return L.map(function(s,i){ return s[0]+" − "+s[1]+" = "+(i===L.length-1?"?":s[2]); });
+}
+function showHint(){
+  var t=G.task, h=document.getElementById("hint"), html='<div class="hint-head">🦜 Pippo sagt: „Krah! So geht\'s:“</div>';
+  if(t.type==="missing"){
+    if(t.op==="+"){
+      html+='<div class="blocks-row">'+blocksHTML(t.a,"#2a9fd6",t.a)+'<div class="op-sign">→</div>'+blocksHTML(t.c,"#3fae5a",t.c)+'</div>';
+      html+='<p>Wie viel fehlt von <b>'+t.a+'</b> bis <b>'+t.c+'</b>?</p><ul class="steps"><li><span class="arrow">➜</span> '+t.c+' − '+t.a+' = ?</li></ul>';
+    } else {
+      html+='<div class="blocks-row">'+blocksHTML(t.a,"#2a9fd6",t.a)+'<div class="op-sign">→</div>'+blocksHTML(t.c,"#3fae5a",t.c)+'</div>';
+      html+='<p>Wie viel musst du von <b>'+t.a+'</b> wegnehmen, damit <b>'+t.c+'</b> übrig bleibt?</p><ul class="steps"><li><span class="arrow">➜</span> '+t.a+' − '+t.c+' = ?</li></ul>';
+    }
+  } else if(t.op==="+"){
+    html+='<div class="blocks-row">'+blocksHTML(t.a,"#2a9fd6",t.a)+'<div class="op-sign">+</div>'+blocksHTML(t.b,"#f08c00",t.b)+'</div>';
+    html+='<ul class="steps">'+stepsAdd(t.a,t.b).map(function(s){return '<li><span class="arrow">➜</span> '+s+'</li>';}).join("")+'</ul>';
+  } else {
+    html+='<div class="blocks-row">'+blocksHTML(t.a,"#2a9fd6",t.a)+'</div>';
+    html+='<p>Nimm <b>'+t.b+'</b> weg – erst die Zehner, dann die Einer.</p>';
+    html+='<ul class="steps">'+stepsSub(t.a,t.b).map(function(s){return '<li><span class="arrow">➜</span> '+s+'</li>';}).join("")+'</ul>';
+  }
+  h.innerHTML=html; h.classList.add("show");
+  G.usedHint=true;
+}
+
+/* ================= Ton & Sprache ================= */
+var actx=null;
+function tone(f,dur,when,type,vol){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    var t=actx.currentTime+(when||0), o=actx.createOscillator(), g=actx.createGain();
+    o.type=type||"sine"; o.frequency.value=f;
+    g.gain.setValueAtTime(vol||0.15,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur+0.02);
+  }catch(e){}
+}
+var SFX = {
+  ok:function(){ tone(660,.15,0,"triangle"); tone(880,.25,.12,"triangle"); },
+  bad:function(){ tone(220,.25,0,"sawtooth",.07); },
+  island:function(){ [523,659,784,1047].forEach(function(f,i){ tone(f,.25,i*.12,"triangle"); }); },
+  win:function(){ [523,659,784,659,784,1047,1047].forEach(function(f,i){ tone(f,.3,i*.15,"triangle"); }); },
+  key:function(){ tone(500,.05,0,"square",.03); }
+};
+function speak(text){
+  try{
+    if(!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text); u.lang="de-DE"; u.rate=.9;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function readTask(){
+  var t=G.task, op = t.op==="+"?"plus":"minus";
+  if(t.type==="missing") speak(t.a+" "+op+" wie viel ist "+t.c+"?");
+  else speak(t.a+" "+op+" "+t.b+". Wie viel ist das?");
+}
+
+/* ================= Schiff bewegen ================= */
+var shipP=0;
+function pointAt(p){
+  var n=PTS.length-1, seg=Math.min(Math.floor(p),n-1), f=p-seg;
+  var A=PTS[seg], B=PTS[seg+1];
+  return {x:A.x+(B.x-A.x)*f, y:A.y+(B.y-A.y)*f, seg:seg};
+}
+function setShip(p){
+  var pt=pointAt(p);
+  document.getElementById("ship").setAttribute("transform","translate("+pt.x.toFixed(1)+","+pt.y.toFixed(1)+")");
+  var pts=[];
+  for(var i=0;i<=pt.seg;i++) pts.push(PTS[i].x+","+PTS[i].y);
+  pts.push(pt.x.toFixed(1)+","+pt.y.toFixed(1));
+  document.getElementById("trail").setAttribute("points",pts.join(" "));
+}
+function moveShipTo(p1,cb){
+  var p0=shipP, t0=performance.now(), D=1200;
+  function step(now){
+    var k=Math.min(1,(now-t0)/D);
+    var e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    setShip(p0+(p1-p0)*e);
+    if(k<1) requestAnimationFrame(step); else { shipP=p1; if(cb) cb(); }
+  }
+  requestAnimationFrame(step);
+}
+
+/* ================= Spielablauf ================= */
+var PRAISE=["Super!","Klasse gerechnet!","Volle Fahrt voraus!","Ahoi, das stimmt!","Du bist ein Rechen-Profi!","Spitze!","Genau richtig!","Wind in den Segeln!"];
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function say(text,cls){ var b=document.getElementById("say"); b.innerHTML=text; b.className="bubble"+(cls?" "+cls:""); }
+
+function startGame(){
+  var name=document.getElementById("player-name").value.trim();
+  settings.name=name; store.set("settings",settings);
+  G = {done:0, total:settings.per*ISLANDS.length, coins:0, firstTry:0, pieces:0, recent:[], task:null, input:"", tries:0, busy:false, usedHint:false};
+  shipP=0; buildMap(); setShip(0);
+  document.getElementById("coins").textContent="0";
+  document.getElementById("pieces").textContent="0";
+  show("screen-game");
+  say("Ahoi"+(name?", "+escapeHTML(name):"")+"! Rechne die Aufgabe, dann segeln wir los.");
+  setMood("happy");
+  nextTask();
+}
+function nextTask(){
+  G.task=newTask(); G.input=""; G.tries=0; G.busy=false; G.usedHint=false;
+  var h=document.getElementById("hint"); h.classList.remove("show"); h.innerHTML="";
+  renderTask(); renderDots();
+}
+function renderTask(state){
+  var t=G.task, slotCls="slot"+(G.input?" filled":"")+(state?" "+state:"");
+  var slot='<span class="'+slotCls+'" id="slot">'+(G.input||"&nbsp;")+'</span>';
+  var html = t.type==="missing"
+    ? '<span>'+t.a+'</span><span>'+t.op+'</span>'+slot+'<span>=</span><span>'+t.c+'</span>'
+    : '<span>'+t.a+'</span><span>'+t.op+'</span><span>'+t.b+'</span><span>=</span>'+slot;
+  document.getElementById("task").innerHTML=html;
+}
+function renderDots(){
+  var per=settings.per, inIsl=G.done%per, s='';
+  for(var i=0;i<per;i++) s+='<span class="'+(i<inIsl?"done":"")+'"></span>';
+  document.getElementById("dots").innerHTML=s;
+  var idx=Math.min(Math.floor(G.done/per),ISLANDS.length-1);
+  var left=per-inIsl;
+  document.getElementById("next-island").textContent="Noch "+left+(left===1?" Aufgabe":" Aufgaben")+" bis zur Insel „"+ISLANDS[idx].name+"“";
+}
+function press(k){
+  if(!G || G.busy) return;
+  if(k==="del"){ G.input=G.input.slice(0,-1); }
+  else if(k==="ok"){ check(); return; }
+  else { if(G.input.length>=3) return; if(G.input==="0") G.input=""; G.input+=k; }
+  SFX.key(); renderTask();
+}
+function check(){
+  if(!G.input){ say("Tippe zuerst deine Lösung ein. 🙂"); return; }
+  var n=parseInt(G.input,10), t=G.task;
+  if(n===t.answer){
+    G.busy=true;
+    var gain = G.tries===0 ? 2 : 1;
+    if(G.tries===0) G.firstTry++;
+    G.coins+=gain;
+    renderTask("ok"); SFX.ok(); setMood("happy");
+    say("🎉 "+pick(PRAISE)+" +"+gain+" 🪙","ok");
+    floatText("+"+gain+" 🪙");
+    var c=document.getElementById("coins"); c.textContent=G.coins;
+    bump("chip-coins");
+    advance(900);
+  } else {
+    G.tries++;
+    SFX.bad(); renderTask("bad");
+    var slot=document.getElementById("task"); slot.classList.remove("shake"); void slot.offsetWidth; slot.classList.add("shake");
+    if(G.tries===1){
+      setMood("think");
+      say("Hmm, das stimmt noch nicht. Versuch es noch einmal!","bad");
+      G.input=""; setTimeout(function(){ if(!G.busy) renderTask(); },700);
+    } else if(G.tries===2){
+      setMood("think");
+      say("Fast! Pippo hilft dir – schau dir den Tipp an.","bad");
+      showHint();
+      G.input=""; setTimeout(function(){ if(!G.busy) renderTask(); },700);
+    } else {
+      G.busy=true; setMood("wow");
+      var h=document.getElementById("hint");
+      if(!h.classList.contains("show")) showHint();
+      h.insertAdjacentHTML("beforeend",'<p class="solution">Die Lösung ist '+t.answer+'. Merk sie dir gut!</p><button class="big-btn blue" id="btn-cont">Weiter ⛵</button>');
+      say("Kein Problem – auch Kapitäninnen lernen dazu! Die Lösung ist <b>"+t.answer+"</b>.","bad");
+      G.input=String(t.answer); renderTask("ok");
+      document.getElementById("btn-cont").addEventListener("click",function(){ advance(0); });
+    }
+  }
+}
+function advance(delay){
+  setTimeout(function(){
+    G.done++;
+    renderDots();
+    var per=settings.per;
+    var target=G.done/per; // 1 Insel = 1 Abschnitt
+    moveShipTo(target,function(){
+      if(G.done%per===0){ arriveIsland(G.done/per-1); }
+      else nextTask();
+    });
+  },delay);
+}
+function arriveIsland(i){
+  G.pieces=i+1;
+  document.getElementById("pieces").textContent=G.pieces;
+  bump("chip-map");
+  var flag=document.getElementById("flag-"+i); if(flag) flag.style.display="";
+  if(i===ISLANDS.length-1){ finish(); return; }
+  SFX.island();
+  var isl=ISLANDS[i];
+  var html='<div class="modal-emoji">'+isl.big+'</div><h2>'+isl.name+'</h2><p>'+isl.text+'</p>'+piecesHTML(G.pieces,true)+
+           '<button class="big-btn" id="btn-sail">Weiter segeln ⛵</button>';
+  openModal(html);
+  document.getElementById("btn-sail").addEventListener("click",function(){ closeModal(); nextTask(); say("Auf zur nächsten Insel: „"+ISLANDS[i+1].name+"“!"); });
+}
+function piecesHTML(n,markNew){
+  var s='<div class="pieces" aria-label="'+n+' von 5 Kartenstücken">';
+  for(var i=0;i<5;i++) s+='<div class="piece'+(i<n?" have":"")+(markNew&&i===n-1?" new":"")+'">🗺️</div>';
+  return s+'</div>';
+}
+function finish(){
+  SFX.win();
+  var best=store.get("best",0); var isBest=G.coins>best; if(isBest) store.set("best",G.coins);
+  var opName={plus:"Plus (Addition)",minus:"Minus (Subtraktion)",mix:"Plus und Minus"}[settings.op];
+  var lvName={1:"🐟 Ruhig (ohne Zehnerübergang)",2:"🐬 Windig (mit Zehnerübergang)",3:"🐳 Stürmisch (mit Zehnerübergang)"}[settings.level];
+  var d=new Date(), date=d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear();
+  var html='<h2>🏝️ Die Schatzinsel!</h2>'+piecesHTML(5,false)+
+    '<p>Alle 5 Kartenstücke passen zusammen! Das <b style="color:#e63946">✕</b> zeigt die Stelle. Ella gräbt und gräbt … <b>klonk!</b></p>'+
+    '<svg class="chest" id="chest" viewBox="0 0 200 170" aria-label="Schatztruhe">'+
+      '<g class="glow"><circle cx="100" cy="80" r="60" fill="#fff3b0" opacity=".7"/>'+
+        '<circle cx="80" cy="78" r="9" fill="#f4b740" stroke="#c98a0b" stroke-width="2"/><circle cx="100" cy="72" r="9" fill="#f4b740" stroke="#c98a0b" stroke-width="2"/>'+
+        '<circle cx="120" cy="78" r="9" fill="#f4b740" stroke="#c98a0b" stroke-width="2"/><path d="M95 60 l5 -10 l5 10 l-5 8z" fill="#5ec8f2"/>'+
+        '<circle cx="66" cy="82" r="5" fill="#e63946"/><circle cx="136" cy="82" r="5" fill="#3fae5a"/></g>'+
+      '<rect x="30" y="80" width="140" height="75" rx="8" fill="#8b5a2b"/><rect x="30" y="100" width="140" height="10" fill="#c98a0b"/>'+
+      '<rect x="88" y="95" width="24" height="26" rx="4" fill="#f4b740" stroke="#c98a0b" stroke-width="2"/><circle cx="100" cy="106" r="3.5" fill="#5b3a1a"/>'+
+      '<g class="lid"><path d="M30 80 Q30 40 100 40 Q170 40 170 80Z" fill="#a46a33"/><rect x="30" y="72" width="140" height="10" fill="#c98a0b"/></g>'+
+    '</svg>'+
+    '<p>Die Truhe ist voller Gold und Edelsteine! Ganz oben liegt ein Brief von Oma:<br><i>„Liebe Ella, der größte Schatz sind Freunde, die dir helfen.“</i></p>'+
+    '<p>Ella lacht: „Danke'+(settings.name?", <b>"+escapeHTML(settings.name)+"</b>":"")+"! Ohne dich hätte ich das nie geschafft!“</p>"+
+    '<div class="certificate" id="certificate"><div style="font-size:2rem">⚓🏆⚓</div><h2>Schatzsucher-Urkunde</h2>'+
+      '<div>verliehen an</div><div class="name">'+(settings.name?escapeHTML(settings.name):"________________")+'</div>'+
+      '<div>für die erfolgreiche Schatzsuche mit Kapitänin Ella!</div>'+
+      '<table><tr><td>Rechenart:</td><td><b>'+opName+'</b></td></tr><tr><td>Meer:</td><td><b>'+lvName+'</b></td></tr>'+
+      '<tr><td>Gleich richtig:</td><td><b>'+G.firstTry+' von '+G.total+' Aufgaben</b></td></tr>'+
+      '<tr><td>Goldmünzen:</td><td><b>🪙 '+G.coins+'</b>'+(isBest?' – neuer Rekord!':'')+'</td></tr>'+
+      '<tr><td>Datum:</td><td><b>'+date+'</b></td></tr></table></div>'+
+    '<div class="modal-actions"><button class="big-btn blue" id="btn-print">🖨️ Urkunde drucken</button><button class="big-btn green" id="btn-again">⛵ Neue Reise</button></div>';
+  openModal(html);
+  setTimeout(function(){ var c=document.getElementById("chest"); if(c) c.classList.add("open"); confetti(); },700);
+  document.getElementById("btn-print").addEventListener("click",function(){ window.print(); });
+  document.getElementById("btn-again").addEventListener("click",function(){ closeModal(); goHome(); });
+}
+
+/* ================= Effekte ================= */
+function bump(id){ var e=document.getElementById(id); e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); }
+function floatText(txt){
+  var slot=document.getElementById("slot"); if(!slot) return;
+  var r=slot.getBoundingClientRect(), f=document.createElement("div");
+  f.className="float"; f.textContent=txt; f.style.left=(r.left+r.width/2-30)+"px"; f.style.top=(r.top-10)+"px";
+  document.getElementById("fx").appendChild(f); setTimeout(function(){ f.remove(); },1100);
+}
+function confetti(){
+  var fx=document.getElementById("fx"), items=["🪙","💎","⭐","✨","🪙","🎉"];
+  for(var i=0;i<45;i++){
+    var s=document.createElement("div"); s.className="fall"; s.textContent=pick(items);
+    s.style.left=Math.random()*100+"vw"; s.style.animationDuration=(2.5+Math.random()*2.5)+"s"; s.style.animationDelay=(Math.random()*1.5)+"s";
+    fx.appendChild(s); (function(el){ setTimeout(function(){ el.remove(); },7000); })(s);
+  }
+}
+
+/* ================= Hilfsfunktionen ================= */
+function escapeHTML(s){ return String(s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function show(id){ document.querySelectorAll(".screen").forEach(function(s){ s.classList.toggle("active",s.id===id); }); window.scrollTo(0,0); }
+function openModal(html){ document.getElementById("modal-card").innerHTML=html; document.getElementById("modal").classList.remove("hidden"); }
+function closeModal(){ document.getElementById("modal").classList.add("hidden"); }
+function modalOpen(){ return !document.getElementById("modal").classList.contains("hidden"); }
+function goHome(){ G=null; renderBest(); show("screen-start"); }
+function renderBest(){ var b=store.get("best",0); document.getElementById("best").textContent = b ? "🏆 Dein größter Schatz bisher: "+b+" Goldmünzen" : ""; }
+
+function initSeg(id,key,num){
+  var box=document.getElementById(id);
+  function sync(){ box.querySelectorAll("button").forEach(function(b){ var v=num?parseInt(b.dataset.v,10):b.dataset.v; b.setAttribute("aria-pressed", String(v===settings[key])); }); }
+  box.addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return; settings[key]=num?parseInt(b.dataset.v,10):b.dataset.v; store.set("settings",settings); sync(); });
+  sync();
+}
+
+/* ================= Start ================= */
+renderGirls();
+buildMap();
+initSeg("set-op","op",false);
+initSeg("set-level","level",true);
+initSeg("set-per","per",true);
+document.getElementById("set-missing").checked=!!settings.missing;
+document.getElementById("set-missing").addEventListener("change",function(e){ settings.missing=e.target.checked; store.set("settings",settings); });
+document.getElementById("player-name").value=settings.name||"";
+renderBest();
+
+document.getElementById("btn-start").addEventListener("click",startGame);
+document.getElementById("pad").addEventListener("click",function(e){ var b=e.target.closest("button"); if(b) press(b.dataset.k); });
+document.getElementById("btn-hint").addEventListener("click",function(){ if(G && !G.busy){ showHint(); setMood("think"); } });
+document.getElementById("btn-read").addEventListener("click",function(){ if(G) readTask(); });
+var sb=document.getElementById("btn-sound");
+function syncSound(){ sb.textContent=soundOn?"🔔":"🔕"; }
+syncSound();
+sb.addEventListener("click",function(){ soundOn=!soundOn; store.set("sound",soundOn); syncSound(); });
+document.getElementById("btn-home").addEventListener("click",function(){ if(confirm("Zurück zum Hafen? Die Reise wird abgebrochen.")) goHome(); });
+
+document.addEventListener("keydown",function(e){
+  if(!G) return;
+  if(modalOpen()){ if(e.key==="Enter"){ var btn=document.querySelector("#btn-sail"); if(btn){ e.preventDefault(); btn.click(); } } return; }
+  if(/^[0-9]$/.test(e.key)) press(e.key);
+  else if(e.key==="Backspace"){ e.preventDefault(); press("del"); }
+  else if(e.key==="Enter"){ e.preventDefault(); var c=document.getElementById("btn-cont"); if(c && G.busy) c.click(); else press("ok"); }
+});
+})();
+</script>
+</body>
+</html>
