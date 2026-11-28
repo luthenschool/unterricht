@@ -38,6 +38,7 @@
   h1{font-size:clamp(1.6rem,4.5vw,2.4rem);margin:.1rem 0 .4rem;letter-spacing:-.01em}
   h2{font-size:1.3rem;margin:.2rem 0 .6rem}
   button{font:inherit;cursor:pointer;color:inherit}
+  [hidden]{display:none!important}
   .screen{display:none}
   .screen.active{display:block}
 
@@ -714,7 +715,7 @@ function finish(){
     '<div class="modal-actions"><button class="big-btn blue" id="btn-print">🖨️ Urkunde drucken</button><button class="big-btn green" id="btn-again">⛵ Neue Reise</button></div>';
   openModal(html);
   setTimeout(function(){ var c=document.getElementById("chest"); if(c) c.classList.add("open"); confetti(); },700);
-  document.getElementById("btn-print").addEventListener("click",function(){ window.print(); });
+  var pb=document.getElementById("btn-print"); if(window.self!==window.top) pb.hidden=true; pb.addEventListener("click",function(){ window.print(); });
   document.getElementById("btn-again").addEventListener("click",function(){ closeModal(); goHome(); });
 }
 
@@ -770,7 +771,12 @@ var sb=document.getElementById("btn-sound");
 function syncSound(){ sb.textContent=soundOn?"🔔":"🔕"; }
 syncSound();
 sb.addEventListener("click",function(){ soundOn=!soundOn; store.set("sound",soundOn); syncSound(); });
-document.getElementById("btn-home").addEventListener("click",function(){ if(confirm("Zurück zum Hafen? Die Reise wird abgebrochen.")) goHome(); });
+document.getElementById("btn-home").addEventListener("click",function(){
+  if(!G || modalOpen()) return;
+  openModal('<div class="modal-emoji">⚓</div><h2>Zurück zum Hafen?</h2><p>Dann wird die Reise abgebrochen.</p><div class="modal-actions"><button class="big-btn blue" id="btn-stay">Weiter segeln ⛵</button><button class="big-btn" id="btn-leave">Zum Hafen 🏠</button></div>');
+  document.getElementById("btn-stay").addEventListener("click",closeModal);
+  document.getElementById("btn-leave").addEventListener("click",function(){ closeModal(); goHome(); });
+});
 
 document.addEventListener("keydown",function(e){
   if(!G) return;
